@@ -1,0 +1,55 @@
+plugins { id 'base'; id 'jacoco' }
+
+subprojects {
+    apply plugin: 'java'
+    apply plugin: 'jacoco'
+    repositories { mavenCentral() }
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 17
+        options.encoding = 'UTF-8'
+    }
+    jacoco { toolVersion = '0.8.15' }
+    dependencies {
+        testImplementation platform('org.junit:junit-bom:5.11.4')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    test { useJUnitPlatform() }
+}
+project(':common') {
+    apply plugin: 'java-library'
+    dependencies { api 'com.google.code.gson:gson:2.13.2' }
+}
+['store', 'analyze', 'gateway'].each { name ->
+    project(":${name}") {
+        apply plugin: 'application'
+        application { mainClass = "vb.${name.capitalize()}App" }
+        dependencies { implementation project(':common') }
+        jar {
+            dependsOn configurations.runtimeClasspath
+            archiveFileName = "${name}.jar"
+            manifest { attributes 'Main-Class': application.mainClass.get() }
+            from { configurations.runtimeClasspath.collect { zipTree(it) } }
+            exclude 'module-info.class', 'META-INF/versions/**/module-info.class'
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        }
+    }
+}
+project(':integration') {
+    dependencies {
+        ['common', 'store', 'analyze', 'gateway'].each { testImplementation project(":${it}") }
+    }
+}
+jacoco { toolVersion = '0.8.15' }
+repositories { mavenCentral() }
+tasks.register('coverage', JacocoReport) {
+    dependsOn subprojects.collect { it.tasks.named('test') }
+    executionData.from(provider { subprojects.collect { it.file('build/jacoco/test.exec') }.findAll { it.exists() } })
+    ['common','store','analyze','gateway'].each { sourceSets project(":${it}").sourceSets.main }
+    reports {
+        html.required = true
+        html.outputLocation = layout.buildDirectory.dir('reports/coverage')
+        xml.required = true
+        xml.outputLocation = layout.buildDirectory.file('reports/coverage.xml')
+    }
+}

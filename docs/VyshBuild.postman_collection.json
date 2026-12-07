@@ -1,0 +1,96 @@
+{
+  "info": {
+    "name": "ВышBuild · локальный API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "submissionId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · Состояние Gateway",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health",
+        "description": "Проверка процесса Gateway.",
+        "header": []
+      }
+    },
+    {
+      "name": "02 · Отправить ZIP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/submissions?student=Anna&assignment=hw3",
+        "description": "В Body → binary выберите examples/passed.zip. Следующие запросы получат UUID автоматически.",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/zip"
+          }
+        ],
+        "body": {
+          "mode": "file",
+          "file": {
+            "src": "examples/passed.zip"
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const r = pm.response.json();",
+              "const id = r.submission?.id || r.submissionId;",
+              "if (id) pm.collectionVariables.set('submissionId', id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Отчёт",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/{{submissionId}}",
+        "description": "Результат и все проверки.",
+        "header": []
+      }
+    },
+    {
+      "name": "04 · Исходный файл",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/artifacts/{{submissionId}}",
+        "description": "Скачайте полученное тело как ZIP.",
+        "header": []
+      }
+    },
+    {
+      "name": "05 · Ведомость",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/assignments/hw3/reports",
+        "description": "Все завершённые и ожидающие сдачи задания.",
+        "header": []
+      }
+    },
+    {
+      "name": "06 · Повтор анализа",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/submissions/{{submissionId}}/retry",
+        "description": "После восстановления Analyze повторите проверку по прежнему ID.",
+        "header": []
+      }
+    }
+  ]
+}

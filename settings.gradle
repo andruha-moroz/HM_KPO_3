@@ -1,0 +1,2 @@
+rootProject.name = 'vyshbuild'
+include 'common', 'store', 'analyze', 'gateway', 'integration'
